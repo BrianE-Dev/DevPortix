@@ -114,7 +114,7 @@ const issueVerificationEmailForUser = async (user, options = {}) => {
     });
   } catch (error) {
     console.warn(
-      "[email-verification] verification email delivery failed; continuing without SMTP",
+      "[email-verification] verification email delivery failed; continuing without email delivery",
       error.message,
     );
   }

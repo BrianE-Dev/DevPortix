@@ -1,5 +1,6 @@
 const User = require('../modules/userSchema');
 const Subscription = require('../modules/subscription');
+const { sendEmail } = require('../services/email.service');
 
 const ALLOWED_ROLES = new Set(['student', 'instructor', 'organization', 'professional', 'super_admin']);
 
@@ -62,7 +63,32 @@ const updateUserRole = async (req, res) => {
   }
 };
 
+const sendAdminEmail = async (req, res) => {
+  const to = String(req.body?.to || '').trim().toLowerCase();
+  const subject = String(req.body?.subject || '').trim();
+  const message = String(req.body?.message || '').trim();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    return res.status(400).json({ message: 'Enter a valid recipient email address.' });
+  }
+  if (!subject || subject.length > 200) {
+    return res.status(400).json({ message: 'Subject is required and must be 200 characters or fewer.' });
+  }
+  if (!message || message.length > 10000) {
+    return res.status(400).json({ message: 'Message is required and must be 10,000 characters or fewer.' });
+  }
+
+  try {
+    const result = await sendEmail({ to, subject, text: message });
+    return res.status(200).json({ message: 'Email sent successfully.', to, messageId: result.messageId });
+  } catch (error) {
+    console.error('[admin] Failed to send email through Brevo:', error.message);
+    return res.status(502).json({ message: 'Brevo could not send the email. Check the email configuration and try again.' });
+  }
+};
+
 module.exports = {
   listUsers,
+  sendAdminEmail,
   updateUserRole,
 };

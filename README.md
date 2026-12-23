@@ -1,5 +1,17 @@
 # React + Vite
 
+## Email delivery
+
+DevPortix sends verification and admin emails through Brevo's transactional email API. Set these variables in the backend environment:
+
+```env
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=no-reply@your-verified-domain.com
+BREVO_SENDER_NAME=DevPortix
+```
+
+Verify the sender address or sending domain in Brevo before sending. Super admins can compose a plain text message for any recipient from the **Email** section of the admin dashboard.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

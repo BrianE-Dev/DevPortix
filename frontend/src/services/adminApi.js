@@ -19,5 +19,16 @@ export const adminApi = {
       body: JSON.stringify({ role }),
     });
   },
+
+  async sendEmail(token, { to, subject, message }) {
+    return request('/api/admin/emails/send', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ to, subject, message }),
+    });
+  },
 };
 

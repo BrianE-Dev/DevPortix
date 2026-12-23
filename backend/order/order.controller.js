@@ -1,8 +1,6 @@
 const Order = require('./order.schema');
 const User = require('../modules/userSchema');
-const Paystack = /** @type {any} */ (require('paystack-api')(
-  process.env.PAYSTACK_SECRET_KEY || process.env.PSSECRET || ''
-));
+const Paystack = require('../services/paystackClient');
 
 const buildOrderItems = (orderedItems = []) => {
   if (!Array.isArray(orderedItems) || orderedItems.length === 0) return [];
@@ -105,7 +103,7 @@ const initializePayment = async (req, res) => {
       callback_url: req.body?.callbackUrl || undefined,
     };
 
-    const paystackResponse = await Paystack.transaction.initialize(paymentData);
+    const paystackResponse = await Paystack.initializeTransaction(paymentData);
     if (!paystackResponse?.status || !paystackResponse?.data?.authorization_url) {
       return res.status(400).json({
         success: false,
@@ -153,7 +151,7 @@ const verifyPayment = async (req, res) => {
       return res.status(400).json({ success: false, message: 'reference is required' });
     }
 
-    const paystackResponse = await Paystack.transaction.verify({ reference });
+    const paystackResponse = await Paystack.verifyTransaction(reference);
     const transaction = paystackResponse?.data;
 
     if (!paystackResponse?.status || !transaction) {

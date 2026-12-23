@@ -206,7 +206,7 @@ const requestRegistrationOtp = async (email) => {
     });
   } catch (error) {
     console.warn(
-      "[otp] verification email delivery failed; continuing without SMTP",
+      "[otp] verification email delivery failed; continuing without email delivery",
       error.message,
     );
   }

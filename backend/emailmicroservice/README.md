@@ -20,8 +20,9 @@
 
 ## Optional environment variables
 
-- `SMTP_HOST` (default: `smtp.gmail.com`)
-- `SMTP_PORT` (default: `587`)
+- `BREVO_API_KEY` (required to send email)
+- `BREVO_SENDER_EMAIL` (verified sender address in Brevo)
+- `BREVO_SENDER_NAME` (default: `DevPortix`)
 - `EMAIL_SERVICE_PORT` (Render usually injects `PORT` automatically)
 - `BRIMEE_API_KEY` (recommended for service-to-service auth)
 - `OTP_TTL_MINUTES` (default: `10`)

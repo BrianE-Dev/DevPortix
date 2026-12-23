@@ -1,5 +1,4 @@
 const crypto = require("crypto");
-const nodemailer = require("nodemailer");
 const Joi = require("joi");
 const OtpToken = require("./otp.schema");
 
@@ -8,14 +7,7 @@ const MAX_VERIFY_ATTEMPTS = Math.max(
   1,
   Number(process.env.OTP_MAX_ATTEMPTS || 6),
 );
-const EMAIL_FROM_NAME = String(
-  process.env.EMAIL_FROM_NAME || "DevPortix",
-).trim();
-const SMTP_HOST = String(process.env.SMTP_HOST || "smtp.gmail.com").trim();
-const SMTP_PORT = Number(process.env.SMTP_PORT || 587);
-const SMTP_SECURE = Boolean(process.env.SMTP_SECURE === "true");
-const SMTP_USER = String(process.env.SMTP_USER || "").trim();
-const SMTP_PASS = String(process.env.SMTP_PASS || "").trim();
+const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
 const requestOtpSchema = Joi.object({
   email: Joi.string().trim().email().required(),
@@ -50,43 +42,33 @@ const hashOtp = (email, purpose, otp) =>
     .digest("hex");
 
 const sendWithSmtp = async ({ to, subject, text, html }) => {
-  if (!SMTP_USER || !SMTP_PASS) {
-    throw new Error("SMTP credentials are not configured");
+  const apiKey = String(process.env.BREVO_API_KEY || "").trim();
+  const senderEmail = String(process.env.BREVO_SENDER_EMAIL || "").trim();
+  const senderName = String(process.env.BREVO_SENDER_NAME || "DevPortix").trim();
+  if (!apiKey || !senderEmail) {
+    throw new Error("Brevo is not configured. Set BREVO_API_KEY and BREVO_SENDER_EMAIL.");
   }
 
-  console.log(
-    `[email-service] Sending email to ${to} with subject: ${subject}`,
-  );
-  console.log(
-    `[email-service] SMTP config: host=${SMTP_HOST}, port=${SMTP_PORT}, secure=${SMTP_SECURE}, user=${SMTP_USER}`,
-  );
-
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: SMTP_PORT,
-    secure: SMTP_SECURE,
-    auth: {
-      user: SMTP_USER,
-      pass: SMTP_PASS,
+  const response = await fetch(BREVO_API_URL, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "api-key": apiKey,
+      "content-type": "application/json",
     },
+    body: JSON.stringify({
+      sender: { email: senderEmail, name: senderName },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: html,
+    }),
   });
-
-  const mailOptions = {
-    from: `${EMAIL_FROM_NAME} <${SMTP_USER}>`,
-    to,
-    subject,
-    text,
-    html,
-  };
-
-  try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[email-service] Email sent successfully: ${info.messageId}`);
-    return info;
-  } catch (error) {
-    console.error(`[email-service] Failed to send email:`, error.message);
-    throw error;
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.message || `Brevo email request failed (${response.status})`);
   }
+  return result;
 };
 
 const sendEmail = async (payload) => {

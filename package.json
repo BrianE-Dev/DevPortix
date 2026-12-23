@@ -46,9 +46,7 @@
     "mongoose": "^9.2.1",
     "morgan": "^1.10.1",
     "multer": "^2.0.2",
-    "nodemailer": "^8.0.1",
     "nodemon": "^3.1.11",
-    "paystack-api": "^2.0.6",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -76,5 +74,9 @@
     "tailwindcss": "^3.4.19",
     "vite": "^7.2.4",
     "vitest": "^4.1.10"
+  },
+  "allowScripts": {
+    "core-js@3.48.0": true,
+    "esbuild@0.27.2": true
   }
 }

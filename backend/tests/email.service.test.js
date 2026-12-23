@@ -1,18 +1,15 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-process.env.SMTP_HOST = "";
-process.env.SMTP_PORT = "";
-process.env.SMTP_USER = "";
-process.env.SMTP_PASS = "";
-process.env.SMTP_FROM = "";
+process.env.BREVO_API_KEY = "";
+process.env.BREVO_SENDER_EMAIL = "";
 
 const {
   sendVerificationOtpEmail,
   sendEmailVerificationLinkEmail,
 } = require("../services/email.service");
 
-test("mail helpers resolve without throwing when SMTP is not configured", async () => {
+test("mail helpers resolve without throwing when Brevo is not configured", async () => {
   await assert.doesNotReject(() =>
     sendVerificationOtpEmail({
       to: "user@example.com",

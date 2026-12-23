@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { BarChart3, Settings, ShieldCheck, UserCircle, Users } from 'lucide-react';
+import { BarChart3, Mail, Settings, ShieldCheck, UserCircle, Users } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { ROLES } from '../../utils/constants';
 import DashboardShell from '../../components/DashboardShell';
@@ -35,6 +35,9 @@ const SuperAdminDashboard = () => {
   const [activeMenuKey, setActiveMenuKey] = useState('overview');
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [emailForm, setEmailForm] = useState({ to: '', subject: '', message: '' });
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState(null);
   const [accentKey, setAccentKey] = useState(() => LocalStorageService.getDashboardAccent(user?.id));
   const activeAccent = getDashboardAccent(accentKey);
 
@@ -44,6 +47,7 @@ const SuperAdminDashboard = () => {
       { key: 'profile', label: 'Profile', icon: UserCircle, badge: 'Account' },
       { key: 'users', label: 'Users', icon: Users, badge: 'Manage' },
       { key: 'roles', label: 'Roles', icon: ShieldCheck, badge: 'Control' },
+      { key: 'email', label: 'Email', icon: Mail, badge: 'Brevo' },
       { key: 'settings', label: 'Settings', icon: Settings, badge: 'Workspace', position: 'bottom' },
     ],
     []
@@ -128,6 +132,23 @@ const SuperAdminDashboard = () => {
     }
   };
 
+  const handleSendEmail = async (event) => {
+    event.preventDefault();
+    setEmailBusy(true);
+    setEmailFeedback(null);
+    try {
+      const token = LocalStorageService.getToken();
+      if (!token) throw new Error('Please sign in again to send email.');
+      const response = await adminApi.sendEmail(token, emailForm);
+      setEmailFeedback({ type: 'success', text: response.message || `Email sent to ${emailForm.to}.` });
+      setEmailForm({ to: '', subject: '', message: '' });
+    } catch (sendError) {
+      setEmailFeedback({ type: 'error', text: sendError?.message || 'Unable to send this email.' });
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
   const handleMenuSelect = async (key) => {
     setActiveMenuKey(key);
     try {
@@ -174,6 +195,63 @@ const SuperAdminDashboard = () => {
 
         {activeMenuKey === 'settings' ? (
           <SettingsPanel accent={activeAccent} onOpenProfile={() => handleMenuSelect('profile')} />
+        ) : null}
+
+        {activeMenuKey === 'email' ? (
+          <section className="dashboard-panel max-w-3xl rounded-[1.5rem] p-6">
+            <div>
+              <h3 className="text-xl font-semibold text-white">Send an email</h3>
+              <p className="mt-1 text-sm text-gray-400">Send a message to any valid email address through Brevo.</p>
+            </div>
+            <form className="mt-6 space-y-4" onSubmit={handleSendEmail}>
+              <label className="block text-sm text-gray-300">
+                Recipient email
+                <input
+                  type="email"
+                  required
+                  maxLength={254}
+                  value={emailForm.to}
+                  onChange={(event) => setEmailForm((current) => ({ ...current, to: event.target.value }))}
+                  placeholder="recipient@example.com"
+                  className="dashboard-input mt-2 w-full rounded-xl px-4 py-3 text-white"
+                />
+              </label>
+              <label className="block text-sm text-gray-300">
+                Subject
+                <input
+                  type="text"
+                  required
+                  maxLength={200}
+                  value={emailForm.subject}
+                  onChange={(event) => setEmailForm((current) => ({ ...current, subject: event.target.value }))}
+                  className="dashboard-input mt-2 w-full rounded-xl px-4 py-3 text-white"
+                />
+              </label>
+              <label className="block text-sm text-gray-300">
+                Message
+                <textarea
+                  required
+                  maxLength={10000}
+                  rows={9}
+                  value={emailForm.message}
+                  onChange={(event) => setEmailForm((current) => ({ ...current, message: event.target.value }))}
+                  className="dashboard-input mt-2 w-full rounded-xl px-4 py-3 text-white"
+                />
+              </label>
+              {emailFeedback ? (
+                <p role="status" className={`text-sm ${emailFeedback.type === 'success' ? 'text-emerald-300' : 'text-red-300'}`}>
+                  {emailFeedback.text}
+                </p>
+              ) : null}
+              <button
+                type="submit"
+                disabled={emailBusy}
+                className={`rounded-xl px-5 py-3 font-semibold text-white disabled:cursor-wait disabled:opacity-60 ${activeAccent.primaryButtonClass}`}
+              >
+                {emailBusy ? 'Sending…' : 'Send email'}
+              </button>
+            </form>
+          </section>
         ) : null}
 
         {activeMenuKey === 'overview' ? (

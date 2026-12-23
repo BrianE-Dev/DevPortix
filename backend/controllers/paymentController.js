@@ -2,9 +2,7 @@ const crypto = require('crypto');
 const User = require('../modules/userSchema');
 const Subscription = require('../modules/subscription');
 const pricingPlanCatalog = require('../../shared/pricingPlans.json');
-const Paystack = /** @type {any} */ (require('paystack-api')(
-  process.env.PAYSTACK_SECRET_KEY || process.env.PSSECRET || ''
-));
+const Paystack = require('../services/paystackClient');
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || process.env.PSSECRET || '';
 const PAYSTACK_CURRENCY = 'NGN';
@@ -122,7 +120,7 @@ const initializeSubscriptionPayment = async (req, res) => {
       },
     };
 
-    const data = await Paystack.transaction.initialize(payload);
+    const data = await Paystack.initializeTransaction(payload);
     if (!data?.status || !data?.data?.authorization_url) {
       return res.status(502).json({
         message: 'Failed to initialize Paystack payment',
@@ -156,7 +154,7 @@ const verifySubscriptionPayment = async (req, res) => {
       return res.status(400).json({ message: 'Payment reference is required' });
     }
 
-    const data = await Paystack.transaction.verify({ reference });
+    const data = await Paystack.verifyTransaction(reference);
     const transaction = data?.data;
     if (!data?.status || !transaction) {
       return res.status(502).json({
